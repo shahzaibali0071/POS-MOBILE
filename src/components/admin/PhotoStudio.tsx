@@ -7,13 +7,28 @@ import { AI_ANGLES, AI_COST_USD_PER_IMAGE } from "@/lib/ai-angles";
 import { DEFAULT_EDIT, DEFAULT_VARIANTS, encode, loadSource, renderVariant, toneSource, VARIANTS, type Edit, type Source } from "@/lib/photo-edit";
 import { PhotoCard } from "./PhotoCard";
 import { PosterMaker } from "./PosterMaker";
+import { DetailsEditor } from "./DetailsEditor";
 
 const MAX_PHOTOS = 3;
 
 type Item = { id: string; source: Source; edit: Edit };
 type Note = { ok: boolean; text: string };
 type Props = {
-  products: { id: string; label: string; name: string; model: string; category: string; price: string; oldPrice: string; image: string; gallery: string[] }[];
+  products: {
+    id: string;
+    label: string;
+    name: string;
+    model: string;
+    category: string;
+    price: string;
+    oldPrice: string;
+    image: string;
+    gallery: string[];
+    baseSpecs: [string, string][];
+    officialSpecs: [string, string][];
+    features: string[];
+    manual: { specs: [string, string][]; features: string[]; updatedAt: string } | null;
+  }[];
   published: Record<string, string[]>;
   drafts: Record<string, string[]>;
   blobReady: boolean;
@@ -261,6 +276,26 @@ export function PhotoStudio({ products, published, drafts, blobReady }: Props) {
       )}
 
       {current && (
+        <details className="rounded-2xl bg-white p-4 ring-1 ring-black/5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-display text-xl font-bold [&::-webkit-details-marker]:hidden">
+            Specifications & highlights
+            <span className="text-sm font-normal text-muted">{current.manual ? "Edited" : current.officialSpecs.length ? "Official" : "Empty"}</span>
+          </summary>
+          <div className="mt-4">
+            <DetailsEditor
+              key={pid}
+              pid={pid}
+              category={current.category}
+              base={current.baseSpecs}
+              official={{ specs: current.officialSpecs, features: current.features }}
+              manual={current.manual}
+              onSaved={() => router.refresh()}
+            />
+          </div>
+        </details>
+      )}
+
+      {current && (
         <details className="rounded-2xl bg-white p-4 ring-1 ring-black/5" open={posterOpen} onToggle={(e) => setPosterOpen(e.currentTarget.open)}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-display text-xl font-bold [&::-webkit-details-marker]:hidden">
             Make a sale poster
@@ -270,7 +305,11 @@ export function PhotoStudio({ products, published, drafts, blobReady }: Props) {
             <div className="mt-4">
               <PosterMaker
                 key={pid}
-                product={{ ...current, photos: [...new Set([...photos, ...current.gallery, current.image].filter(Boolean))] }}
+                product={{
+                  ...current,
+                  features: current.manual?.features ?? current.features,
+                  photos: [...new Set([...photos, ...current.gallery, current.image].filter(Boolean))],
+                }}
                 onSaved={() => router.refresh()}
               />
             </div>

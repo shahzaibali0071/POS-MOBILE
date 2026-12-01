@@ -13,7 +13,11 @@ export type PosterProduct = {
   price: string;
   oldPrice: string;
   photos: string[]; // studio photos first, then the shop/official photo
+  features?: string[]; // the product's real highlights, when known
 };
+
+/** Poster pills hold ~2 short lines: keep the headline part of "Title: explanation". */
+const short = (f: string) => (f.length > 32 ? f.split(/\s[–-]\s|:/)[0].trim() : f);
 
 const TRUST = ["Free Delivery Rs 3,000+", "1 Year Warranty", "Cash on Delivery", "7 Day Exchange"];
 
@@ -23,7 +27,7 @@ function defaults(p: PosterProduct): PosterText {
     headline: (p.model || p.name).slice(0, 18),
     ribbon: p.model ? p.name : "",
     tagline: "Upgrade your everyday tech",
-    features: (FEATURE_HINTS[p.category] ?? FEATURE_HINTS.accessories).slice(0, 5),
+    features: (p.features?.length ? p.features.map(short) : FEATURE_HINTS[p.category] ?? FEATURE_HINTS.accessories).slice(0, 5),
     price: p.price,
     oldPrice: p.oldPrice,
     trust: TRUST,

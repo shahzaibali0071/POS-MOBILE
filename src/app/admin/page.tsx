@@ -7,6 +7,7 @@ import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { getProductImages, type ImageMap } from "@/lib/product-images";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { photoUrl } from "@/lib/upload-rules";
+import { getManualDetails } from "@/lib/manual-details-store";
 import { PhotoStudio } from "@/components/admin/PhotoStudio";
 
 export const metadata: Metadata = { title: "Photo Studio", robots: { index: false, follow: false } };
@@ -33,7 +34,7 @@ async function AdminGate() {
   if (!(await isAdmin())) return <LoginForm />;
 
   const blobReady = !!process.env.BLOB_READ_WRITE_TOKEN;
-  const [published, drafts] = await Promise.all([getProductImages(), blobReady ? listDrafts() : Promise.resolve({})]);
+  const [published, drafts, manual] = await Promise.all([getProductImages(), blobReady ? listDrafts() : Promise.resolve({}), getManualDetails()]);
   return (
     <PhotoStudio
       products={[...products]
@@ -48,6 +49,10 @@ async function AdminGate() {
           oldPrice: p.compareAt ? formatPrice(p.compareAt) : "",
           image: p.image ?? "",
           gallery: p.gallery,
+          baseSpecs: p.baseSpecs,
+          officialSpecs: p.specs.slice(p.baseSpecs.length),
+          features: p.features,
+          manual: manual[String(p.posId)] ?? null,
         }))}
       published={published}
       drafts={drafts}

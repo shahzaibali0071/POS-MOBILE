@@ -8,6 +8,8 @@ import { getProductByPosId } from "@/lib/catalog";
 import { checkPassword, endSession, isAdmin, startSession } from "@/lib/admin-auth";
 import { IMAGES_TAG } from "@/lib/product-images";
 import { AI_ANGLES, AI_MODEL } from "@/lib/ai-angles";
+import { cleanDetails, DETAILS_PATH, DETAILS_TAG, type ManualDetailsMap } from "@/lib/manual-details";
+import { readManualDetails } from "@/lib/manual-details-store";
 import { cleanVariant, isImportableUrl, MAX_IMPORT_BYTES, MAX_UPLOAD_BYTES, ownPhotoPath, photoUrl, sniffImage } from "@/lib/upload-rules";
 
 export type ActionResult = { ok: true; url?: string; made?: number; failed?: number } | { ok: false; error: string };
@@ -16,7 +18,7 @@ const fail = (error: string): ActionResult => ({ ok: false, error });
 
 async function guard(): Promise<ActionResult | null> {
   if (!(await isAdmin())) return fail("Your session expired. Please log in again.");
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return fail("Photo storage is not connected to this site yet.");
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return fail("Storage (Vercel Blob) is not connected to this site yet.");
   return null;
 }
 
@@ -193,5 +195,41 @@ export async function posterScene(form: FormData): Promise<{ ok: true; dataUrl: 
   } catch (err) {
     console.error("posterScene failed", err);
     return { ok: false, error: "AI could not make the scene right now. Check AI Gateway credits in Vercel, then try again." };
+  }
+}
+
+/** Saves the admin's specs and highlights for one product; they show on the site at once. */
+export async function saveDetails(pid: number, specs: unknown, features: unknown): Promise<ActionResult> {
+  const denied = await guard();
+  if (denied) return denied;
+  if (!getProductByPosId(pid)) return fail("Unknown product.");
+  const cleaned = cleanDetails(specs, features);
+  if ("error" in cleaned) return fail(cleaned.error);
+  return writeDetails((map) => {
+    map[String(pid)] = { ...cleaned, updatedAt: new Date().toISOString() };
+  });
+}
+
+/** Removes the admin's version so the official specs (if any) show again. */
+export async function resetDetails(pid: number): Promise<ActionResult> {
+  const denied = await guard();
+  if (denied) return denied;
+  return writeDetails((map) => {
+    delete map[String(pid)];
+  });
+}
+
+// ponytail: whole-file read-modify-write; two admins saving the same second could lose one
+// save. Fine for one shop; move to per-product files if several people edit at once.
+async function writeDetails(change: (map: ManualDetailsMap) => void): Promise<ActionResult> {
+  try {
+    const map = await readManualDetails();
+    change(map);
+    await put(DETAILS_PATH, JSON.stringify(map), { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true });
+    updateTag(DETAILS_TAG);
+    return { ok: true };
+  } catch (err) {
+    console.error("saving product details failed", err);
+    return fail("Could not save. Check your connection and try again.");
   }
 }

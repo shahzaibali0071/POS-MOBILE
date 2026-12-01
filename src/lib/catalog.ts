@@ -40,6 +40,8 @@ export type Product = {
   reviews?: number;
   badge?: string;
   image?: string;
+  /** Rows from the POS itself (brand, model, category); always shown first. */
+  baseSpecs: [label: string, value: string][];
   /** Official (or shop) photos, cover first. Photo Studio uploads are added at runtime. */
   gallery: string[];
   colors: Color[];
@@ -81,6 +83,7 @@ function toProduct(p: RawProduct): Product {
     gallery: officialPhotos[String(p.posId)] ?? [official[String(p.posId)] ?? p.image].filter((u): u is string => !!u),
     colors: [STANDARD],
     features: officialInfo[String(p.posId)]?.features ?? [],
+    baseSpecs: p.specs as [string, string][],
     specs: mergeSpecs(p.specs as [string, string][], officialInfo[String(p.posId)]?.specs ?? []),
     tags,
   };
