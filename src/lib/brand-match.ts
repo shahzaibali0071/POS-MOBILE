@@ -2,7 +2,7 @@
 // Pure functions so they can be tested without the network.
 
 /** `image` is the main photo; `images` is the full official gallery (older snapshots may lack it). */
-export type BrandProduct = { title: string; handle: string; skus: string[]; image: string | null; images?: string[] };
+export type BrandProduct = { title: string; handle: string; skus: string[]; image: string | null; images?: string[]; body?: string };
 
 export const MAX_GALLERY = 5;
 
@@ -15,9 +15,14 @@ export const imageKey = (url: string) =>
  * the same product, without duplicates, at most `max`. When the cover belongs to no catalog
  * product (hand-picked from elsewhere), the gallery is just the cover.
  */
+/** The catalog product a photo belongs to (matched by file name), if any. */
+export function ownerOf(photo: string, catalog: BrandProduct[]): BrandProduct | undefined {
+  const key = imageKey(photo);
+  return catalog.find((p) => [p.image ?? "", ...(p.images ?? [])].some((u) => u && imageKey(u) === key));
+}
+
 export function galleryFor(cover: string, catalog: BrandProduct[], max = MAX_GALLERY): string[] {
-  const key = imageKey(cover);
-  const owner = catalog.find((p) => [p.image ?? "", ...(p.images ?? [])].some((u) => u && imageKey(u) === key));
+  const owner = ownerOf(cover, catalog);
   const seen = new Set<string>();
   const out: string[] = [];
   for (const u of [cover, ...(owner?.images ?? [])]) {

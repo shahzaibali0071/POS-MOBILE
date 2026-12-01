@@ -7,10 +7,11 @@
 //    public/products/official/ and writes official-manifest.json (cover) and official-gallery.json.
 // Nothing here can fail the build: anything that goes wrong keeps the shop photo.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { findMatch, galleryFor, modelCodes, type BrandProduct } from "../src/lib/brand-match";
+import { findMatch, galleryFor, modelCodes, ownerOf, type BrandProduct } from "../src/lib/brand-match";
+import { parseBrandDetails, type BrandDetails } from "../src/lib/brand-details";
 
 type Source = { brand: string; site: string };
-type ShopifyProduct = { title: string; handle: string; variants?: { sku: string | null }[]; images?: { src: string }[] };
+type ShopifyProduct = { title: string; handle: string; body_html?: string | null; variants?: { sku: string | null }[]; images?: { src: string }[] };
 
 const MAX_BYTES = 5_000_000;
 const MAX_PAGES = 20; // 250 products per page
@@ -45,6 +46,7 @@ async function brandCatalog({ site }: Source): Promise<BrandProduct[]> {
         skus: (p.variants ?? []).map((v) => v.sku ?? "").filter(Boolean),
         image: p.images?.[0]?.src ?? null,
         images: (p.images ?? []).map((i) => i.src).slice(0, 12),
+        body: (p.body_html ?? "").slice(0, 20_000),
       });
     }
   }
@@ -133,6 +135,19 @@ await Promise.all(
 );
 await writeFile("src/data/official-manifest.json", JSON.stringify(manifest, null, 1) + "\n");
 await writeFile("src/data/official-gallery.json", JSON.stringify(gallery, null, 1) + "\n");
+
+// Specifications and feature bullets from the same official product page.
+const details: Record<string, BrandDetails & { source: string }> = {};
+for (const [id, { url }] of Object.entries(chosen)) {
+  const brand = [...catalogs.entries()].find(([, items]) => ownerOf(url, items));
+  const owner = brand && ownerOf(url, brand[1]);
+  if (!owner) continue;
+  const parsed = parseBrandDetails(owner.body);
+  const site = sources.find((s) => s.brand === brand[0])?.site ?? "";
+  if (parsed.specs.length || parsed.features.length) details[id] = { ...parsed, source: `${site}/products/${owner.handle}` };
+}
+await writeFile("src/data/official-details.json", JSON.stringify(details, null, 1) + "\n");
+console.log(`official details: ${Object.keys(details).length} products with specs or features`);
 await writeFile("public/brand-catalog/matches.json", JSON.stringify(report, null, 1));
 const auto = Object.values(report).filter((h) => h.startsWith("auto")).length;
 console.log(`official images: ${Object.keys(manifest).length}/${Object.keys(chosen).length} (${auto} auto-matched), ${extra} extra gallery photos`);

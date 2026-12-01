@@ -4,6 +4,8 @@
 import data from "@/data/products.json";
 import officialImages from "@/data/official-manifest.json";
 import officialGallery from "@/data/official-gallery.json";
+import officialDetails from "@/data/official-details.json";
+import { mergeSpecs, type BrandDetails } from "./brand-details";
 
 export type ArtKind =
   | "earbuds"
@@ -55,6 +57,8 @@ const PREMIUM_MIN_PRICE = 3000;
 
 const official = officialImages as Record<string, string>;
 const officialPhotos = officialGallery as Record<string, string[]>;
+// JSON imports type tuples as string[][], so go through unknown to the real shape.
+const officialInfo = officialDetails as unknown as Record<string, BrandDetails & { source: string }>;
 const newest = new Set([...data.products].sort((a, b) => b.posId - a.posId).slice(0, NEW_COUNT).map((p) => p.posId));
 const rankOf = new Map(data.products.flatMap((p) => ("bestSellerRank" in p ? [[p.posId, p.bestSellerRank as number]] : [])));
 const bestSellers = new Set(rankOf.keys());
@@ -76,8 +80,8 @@ function toProduct(p: RawProduct): Product {
     image: official[String(p.posId)] ?? p.image ?? undefined,
     gallery: officialPhotos[String(p.posId)] ?? [official[String(p.posId)] ?? p.image].filter((u): u is string => !!u),
     colors: [STANDARD],
-    features: [],
-    specs: p.specs as [string, string][],
+    features: officialInfo[String(p.posId)]?.features ?? [],
+    specs: mergeSpecs(p.specs as [string, string][], officialInfo[String(p.posId)]?.specs ?? []),
     tags,
   };
 }
