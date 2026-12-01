@@ -31,3 +31,12 @@ test("POS specs win over official ones with the same label", () => {
     [["Brand", "Space"], ["Model", "CE-71"], ["Length", "1m"]],
   );
 });
+
+test("selling points, header rows and unfilled template text", () => {
+  const d = parseBrandDetails(`<table><tr><td>Feature</td><td>Details</td></tr><tr><td>Power Output</td><td>67.5W</td></tr></table>
+    <ul><li><strong>Dual Interface:</strong> Compatible with both Micro USB and USB Type-C devices</li>
+    <li>Charging Speed: Fast charging support (mention specific amps if available)</li>
+    <li>Bluetooth Version: Bluetooth 5.4 stable link</li></ul>`);
+  assert.deepEqual(d.specs, [["Power Output", "67.5W"], ["Bluetooth Version", "Bluetooth 5.4 stable link"]]);
+  assert.deepEqual(d.features, ["Dual Interface: Compatible with both Micro USB and USB Type-C devices"]);
+});
