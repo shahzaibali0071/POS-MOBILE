@@ -5,7 +5,7 @@ import { useState } from "react";
 import { discountPct, formatPrice, FREE_SHIPPING_MIN, type Product } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { ProductImage } from "./ProductImage";
-import { useProductImages } from "@/lib/images-context";
+import { useProductPhotos } from "@/lib/images-context";
 import { Stars } from "./Stars";
 import { QtyStepper } from "./CartLines";
 import { Icon } from "./Icon";
@@ -17,7 +17,7 @@ export function ProductBuyBox({ product: p }: { product: Product }) {
   const [color, setColor] = useState(p.colors[0]);
   const [qty, setQty] = useState(1);
   const off = discountPct(p);
-  const gallery = useProductImages(p.posId);
+  const gallery = useProductPhotos(p);
   const [photo, setPhoto] = useState(0);
 
   const add = () => dispatch({ type: "add", slug: p.slug, color: color.name, qty });

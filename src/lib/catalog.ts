@@ -3,6 +3,7 @@
 // otherwise the shop's own photo is used, and the drawn art only when there is no photo at all.
 import data from "@/data/products.json";
 import officialImages from "@/data/official-manifest.json";
+import officialGallery from "@/data/official-gallery.json";
 
 export type ArtKind =
   | "earbuds"
@@ -37,6 +38,8 @@ export type Product = {
   reviews?: number;
   badge?: string;
   image?: string;
+  /** Official (or shop) photos, cover first. Photo Studio uploads are added at runtime. */
+  gallery: string[];
   colors: Color[];
   features: string[];
   specs: [label: string, value: string][];
@@ -51,6 +54,7 @@ const NEW_COUNT = 12;
 const PREMIUM_MIN_PRICE = 3000;
 
 const official = officialImages as Record<string, string>;
+const officialPhotos = officialGallery as Record<string, string[]>;
 const newest = new Set([...data.products].sort((a, b) => b.posId - a.posId).slice(0, NEW_COUNT).map((p) => p.posId));
 const rankOf = new Map(data.products.flatMap((p) => ("bestSellerRank" in p ? [[p.posId, p.bestSellerRank as number]] : [])));
 const bestSellers = new Set(rankOf.keys());
@@ -70,6 +74,7 @@ function toProduct(p: RawProduct): Product {
     price: p.price,
     badge: bestSellers.has(p.posId) ? "Best Seller" : undefined,
     image: official[String(p.posId)] ?? p.image ?? undefined,
+    gallery: officialPhotos[String(p.posId)] ?? [official[String(p.posId)] ?? p.image].filter((u): u is string => !!u),
     colors: [STANDARD],
     features: [],
     specs: p.specs as [string, string][],

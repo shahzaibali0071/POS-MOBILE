@@ -3,10 +3,11 @@
 //    snapshot to public/brand-catalog/<brand>.json, so the catalog is kept for future updates.
 // 2. Photos: hand-checked URLs in official-images.json win; other products of those brands are
 //    matched by model code; official-exclude.json lists known wrong-variant photos.
-// 3. Downloads the chosen photos into public/products/official/ and writes official-manifest.json.
+// 3. Downloads each product's official gallery (cover first, up to MAX_GALLERY photos) into
+//    public/products/official/ and writes official-manifest.json (cover) and official-gallery.json.
 // Nothing here can fail the build: anything that goes wrong keeps the shop photo.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { findMatch, modelCodes, type BrandProduct } from "../src/lib/brand-match";
+import { findMatch, galleryFor, modelCodes, type BrandProduct } from "../src/lib/brand-match";
 
 type Source = { brand: string; site: string };
 type ShopifyProduct = { title: string; handle: string; variants?: { sku: string | null }[]; images?: { src: string }[] };
@@ -43,17 +44,18 @@ async function brandCatalog({ site }: Source): Promise<BrandProduct[]> {
         handle: p.handle,
         skus: (p.variants ?? []).map((v) => v.sku ?? "").filter(Boolean),
         image: p.images?.[0]?.src ?? null,
+        images: (p.images ?? []).map((i) => i.src).slice(0, 12),
       });
     }
   }
   return out;
 }
 
-async function download(id: string, url: string, sites: string[]): Promise<string> {
+async function download(file: string, url: string, sites: string[]): Promise<string> {
   let lastError = new Error("no URL");
   for (const u of candidates(url, sites)) {
     try {
-      return await save(id, u);
+      return await save(file, u);
     } catch (err) {
       lastError = err as Error;
     }
@@ -61,13 +63,13 @@ async function download(id: string, url: string, sites: string[]): Promise<strin
   throw lastError;
 }
 
-async function save(id: string, url: string): Promise<string> {
+async function save(name: string, url: string): Promise<string> {
   const res = await get(url);
   const type = (res.headers.get("content-type") ?? "").split(";")[0].trim();
   if (!res.ok || !TYPES[type]) throw new Error(`HTTP ${res.status} ${type}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length < 1_000 || buf.length > MAX_BYTES) throw new Error(`size ${buf.length}`);
-  const file = `${id}.${TYPES[type]}`;
+  const file = `${name}.${TYPES[type]}`;
   await writeFile(`public/products/official/${file}`, buf);
   return `/products/official/${file}`;
 }
@@ -106,18 +108,31 @@ for (const p of products) {
 }
 
 const manifest: Record<string, string> = {};
+const gallery: Record<string, string[]> = {};
 const report: Record<string, string> = {};
+const allCatalogs = [...catalogs.values()].flat();
+const sites = sources.map((s) => s.site);
+let extra = 0;
 await Promise.all(
   Object.entries(chosen).map(async ([id, { url, how }]) => {
-    try {
-      manifest[id] = await download(id, url, sources.map((s) => s.site));
-      report[id] = how;
-    } catch (err) {
-      console.warn(`official image ${id}: ${(err as Error).message}; keeping shop photo`);
+    // One product's photos download one after another, so each brand site sees few requests at once.
+    const saved: string[] = [];
+    for (const [i, src] of galleryFor(url, allCatalogs).entries()) {
+      try {
+        saved.push(await download(i === 0 ? id : `${id}-${i + 1}`, src, sites));
+      } catch (err) {
+        console.warn(`official image ${id} #${i + 1}: ${(err as Error).message}`);
+      }
     }
+    if (!saved.length) return console.warn(`official image ${id}: nothing downloaded; keeping shop photo`);
+    manifest[id] = saved[0];
+    gallery[id] = saved;
+    report[id] = how;
+    extra += saved.length - 1;
   }),
 );
 await writeFile("src/data/official-manifest.json", JSON.stringify(manifest, null, 1) + "\n");
+await writeFile("src/data/official-gallery.json", JSON.stringify(gallery, null, 1) + "\n");
 await writeFile("public/brand-catalog/matches.json", JSON.stringify(report, null, 1));
 const auto = Object.values(report).filter((h) => h.startsWith("auto")).length;
-console.log(`official images: ${Object.keys(manifest).length}/${Object.keys(chosen).length} (${auto} auto-matched)`);
+console.log(`official images: ${Object.keys(manifest).length}/${Object.keys(chosen).length} (${auto} auto-matched), ${extra} extra gallery photos`);

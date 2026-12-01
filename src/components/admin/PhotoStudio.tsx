@@ -13,7 +13,7 @@ const MAX_PHOTOS = 3;
 type Item = { id: string; source: Source; edit: Edit };
 type Note = { ok: boolean; text: string };
 type Props = {
-  products: { id: string; label: string; name: string; model: string; category: string; price: string; oldPrice: string; image: string }[];
+  products: { id: string; label: string; name: string; model: string; category: string; price: string; oldPrice: string; image: string; gallery: string[] }[];
   published: Record<string, string[]>;
   drafts: Record<string, string[]>;
   blobReady: boolean;
@@ -270,7 +270,7 @@ export function PhotoStudio({ products, published, drafts, blobReady }: Props) {
             <div className="mt-4">
               <PosterMaker
                 key={pid}
-                product={{ ...current, photos: [...photos, current.image].filter(Boolean) }}
+                product={{ ...current, photos: [...new Set([...photos, ...current.gallery, current.image].filter(Boolean))] }}
                 onSaved={() => router.refresh()}
               />
             </div>

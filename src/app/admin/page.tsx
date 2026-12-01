@@ -47,6 +47,7 @@ async function AdminGate() {
           price: formatPrice(p.price),
           oldPrice: p.compareAt ? formatPrice(p.compareAt) : "",
           image: p.image ?? "",
+          gallery: p.gallery,
         }))}
       published={published}
       drafts={drafts}
