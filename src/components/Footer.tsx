@@ -38,7 +38,7 @@ export function Footer() {
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-sm">
           <Link href="/" className="font-display text-3xl font-bold">
-            VOLTIX<span className="text-accent">.</span>
+            ALI <span className="text-accent">MOBILES</span>
           </Link>
           <p className="mt-3 text-sm text-white/65">Smart wearables and tech accessories, built for every day and backed by a 1 year warranty.</p>
           <Newsletter />
@@ -58,7 +58,7 @@ export function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="wrap flex flex-col gap-3 py-5 text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>© <Year /> Voltix. All rights reserved.</p>
+          <p>© <Year /> Ali Mobiles. All rights reserved.</p>
           <ul className="flex flex-wrap gap-2" aria-label="Accepted payment methods">
             {payments.map((p) => (
               <li key={p} className="rounded-md bg-white/10 px-2 py-1 font-semibold text-white/80">{p}</li>

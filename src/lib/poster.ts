@@ -61,7 +61,7 @@ export const THEMES: Record<PosterStyle, Theme & { label: string }> = {
     glow: ["#c7d2fe", "#fecaca", "#c7d2fe"],
   },
   brand: {
-    label: "Voltix black",
+    label: "Classic black",
     bg: ["#0b0b0d", "#e5482b", "#2a2a33"],
     ink: "#ffffff",
     sub: "#d4d4d8",

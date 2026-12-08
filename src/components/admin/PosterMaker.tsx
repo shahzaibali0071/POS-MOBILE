@@ -23,7 +23,7 @@ const TRUST = ["Free Delivery Rs 3,000+", "1 Year Warranty", "Cash on Delivery",
 
 function defaults(p: PosterProduct): PosterText {
   return {
-    store: "VOLTIX",
+    store: "ALI MOBILES",
     headline: (p.model || p.name).slice(0, 18),
     ribbon: p.model ? p.name : "",
     tagline: "Upgrade your everyday tech",

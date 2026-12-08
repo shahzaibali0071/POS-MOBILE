@@ -8,7 +8,7 @@ import { ImagesProvider } from "@/lib/images-context";
 import { getProductImages } from "@/lib/product-images";
 
 export const metadata: Metadata = {
-  title: { default: "Voltix | Smart Wearables and Tech Accessories", template: "%s | Voltix" },
+  title: { default: "Ali Mobiles | Smart Wearables and Tech Accessories", template: "%s | Ali Mobiles" },
   description: "Earbuds, headphones, smart watches, power banks and chargers with a 1 year warranty and cash on delivery across Pakistan.",
 };
 

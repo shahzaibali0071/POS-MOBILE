@@ -3,9 +3,9 @@ import { formatPrice, FREE_SHIPPING_MIN, SHIPPING_FEE } from "./catalog";
 // Static info pages. Placeholder copy: replace with the store's real policies before launch.
 export const infoPages: Record<string, { title: string; body: string[] }> = {
   about: {
-    title: "About Voltix",
+    title: "About Ali Mobiles",
     body: [
-      "Voltix makes everyday tech accessories: earbuds, headphones, smart watches, chargers and power banks, designed for daily use and backed by a local warranty.",
+      "Ali Mobiles brings you everyday tech accessories: earbuds, headphones, smart watches, chargers and power banks, designed for daily use and backed by a local warranty.",
       "We sell directly to you, so prices stay fair and support stays close.",
     ],
   },

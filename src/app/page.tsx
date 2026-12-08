@@ -29,7 +29,7 @@ const faqs = [
 export default function Home() {
   return (
     <>
-      <h1 className="sr-only">Voltix: smart wearables and tech accessories</h1>
+      <h1 className="sr-only">Ali Mobiles: smart wearables and tech accessories</h1>
       <HeroSlider />
 
       <section className="border-b border-black/10 bg-white">
@@ -88,7 +88,7 @@ export default function Home() {
       <ProductRail title="Top Trending" href="/collections/trending" products={productsTagged("trending")} />
 
       <section className="wrap mt-20">
-        <h2 className="font-display text-3xl font-bold tracking-tight">Why choose Voltix?</h2>
+        <h2 className="font-display text-3xl font-bold tracking-tight">Why choose Ali Mobiles?</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {reasons.map((r) => (
             <div key={r.title} className="rounded-2xl bg-white p-6 ring-1 ring-black/5">

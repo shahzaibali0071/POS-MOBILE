@@ -70,8 +70,8 @@ export function Header() {
             <Icon name="menu" />
           </button>
 
-          <Link href="/" className="font-display text-2xl font-bold tracking-tight">
-            VOLTIX<span className="text-accent">.</span>
+          <Link href="/" className="whitespace-nowrap font-display text-xl font-bold tracking-tight sm:text-2xl">
+            ALI <span className="text-accent">MOBILES</span>
           </Link>
 
           <nav className="ml-8 hidden h-full items-center gap-1 lg:flex" aria-label="Main">
