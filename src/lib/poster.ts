@@ -2,8 +2,8 @@
 // glowing background, cut-out product, big model name, ribbon, feature badges, price and
 // trust badges. Everything is drawn on canvas in the browser; only the optional AI scene
 // background costs money. The maths (background mask, text fitting) is pure and tested.
-
 import { ICON_PATHS, type IconName } from "@/components/Icon";
+import { LOGO } from "./logo";
 
 export const POSTER_SIZE = 1200;
 
@@ -22,6 +22,22 @@ export type PosterText = {
 };
 
 type Theme = { bg: [string, string, string]; ink: string; sub: string; head: [string, string]; ribbon: string; ribbonInk: string; pill: string; pillLine: string; glow: string[] };
+
+/** Draws the shop mark (see lib/logo) as a size x size tile at (x, y). */
+function drawLogoMark(c: CanvasRenderingContext2D, x: number, y: number, size: number, tile: string) {
+  const k = size / LOGO.size;
+  c.save();
+  c.translate(x, y);
+  c.scale(k, k);
+  c.fillStyle = tile;
+  c.beginPath(); c.roundRect(0, 0, LOGO.size, LOGO.size, LOGO.radius); c.fill();
+  c.lineCap = "round"; c.lineJoin = "round";
+  for (const part of [LOGO.letter, LOGO.bolt]) {
+    c.strokeStyle = part.color; c.lineWidth = part.width;
+    c.stroke(new Path2D(part.d));
+  }
+  c.restore();
+}
 
 export const THEMES: Record<PosterStyle, Theme & { label: string }> = {
   neon: {
@@ -366,10 +382,8 @@ export function drawPoster(c: CanvasRenderingContext2D, { style, text, product, 
   c.fillStyle = ink;
   c.font = font(700, 46);
   c.textBaseline = "top";
-  c.fillText(text.store, 60, 52);
-  const storeW = c.measureText(text.store).width;
-  c.fillStyle = t.ribbon === "#ffffff" ? t.pillLine : t.ribbon;
-  c.beginPath(); c.arc(60 + storeW + 14, 88, 8, 0, Math.PI * 2); c.fill();
+  drawLogoMark(c, 60, 44, 62, ink === "#ffffff" ? LOGO.tileOnDark : LOGO.tile);
+  c.fillText(text.store, 138, 52);
 
   // headline with gradient
   const headSize = fitSize(text.headline, 640, 70, 190, (s, size) => measureAt(font(800, size))(s));

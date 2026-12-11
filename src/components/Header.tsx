@@ -9,6 +9,7 @@ import { CategoryThumb } from "./ProductImage";
 import { SearchPanel } from "./SearchPanel";
 import { Overlay } from "./Overlay";
 import { Icon } from "./Icon";
+import { Logo } from "@/components/Logo";
 
 const announcements = [
   `Free delivery on orders over ${formatPrice(FREE_SHIPPING_MIN)}`,
@@ -70,8 +71,8 @@ export function Header() {
             <Icon name="menu" />
           </button>
 
-          <Link href="/" className="whitespace-nowrap font-display text-xl font-bold tracking-tight sm:text-2xl">
-            ALI <span className="text-accent">MOBILES</span>
+          <Link href="/" aria-label="Ali Mobiles home" className="text-2xl sm:text-[1.7rem]">
+            <Logo />
           </Link>
 
           <nav className="ml-8 hidden h-full items-center gap-1 lg:flex" aria-label="Main">

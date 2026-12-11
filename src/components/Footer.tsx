@@ -2,6 +2,7 @@ import Link from "next/link";
 import { categories } from "@/lib/catalog";
 import { Newsletter } from "./Newsletter";
 import { Year } from "./Year";
+import { Logo } from "@/components/Logo";
 
 const columns = [
   {
@@ -37,8 +38,8 @@ export function Footer() {
     <footer className="mt-20 bg-ink text-white">
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-sm">
-          <Link href="/" className="font-display text-3xl font-bold">
-            ALI <span className="text-accent">MOBILES</span>
+          <Link href="/" aria-label="Ali Mobiles home" className="text-3xl">
+            <Logo onDark />
           </Link>
           <p className="mt-3 text-sm text-white/65">Smart wearables and tech accessories, built for every day and backed by a 1 year warranty.</p>
           <Newsletter />
