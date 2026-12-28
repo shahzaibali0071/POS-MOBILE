@@ -1,5 +1,5 @@
 import { cartTotals, sanitize } from "./cart-reducer";
-import { getProduct } from "./catalog";
+import { getProduct, posIdFor } from "./catalog";
 import { PAYMENT_METHODS, normalizePkMobile, validateCheckout, type CheckoutErrors, type CheckoutForm } from "./checkout";
 
 export type OrderLine = { posId: number; slug: string; name: string; color: string; qty: number; price: number; lineTotal: number };
@@ -54,7 +54,7 @@ export function buildOrder(body: unknown, id: string, now: Date): { order: Order
   const totals = cartTotals(cart);
   const lines = cart.map((l) => {
     const p = getProduct(l.slug)!; // sanitize() kept only known products
-    return { posId: p.posId, slug: l.slug, name: `${p.model} ${p.name}`.trim(), color: l.color, qty: l.qty, price: p.price, lineTotal: p.price * l.qty };
+    return { posId: posIdFor(p, l.color), slug: l.slug, name: `${p.model} ${p.name}`.trim(), color: l.color, qty: l.qty, price: p.price, lineTotal: p.price * l.qty };
   });
   return {
     order: {

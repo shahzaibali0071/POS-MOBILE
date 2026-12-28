@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { products, shippingFor } from "./catalog";
+import { posIdFor, products, shippingFor } from "./catalog";
 import { buildOrder, keyMatches, newOrderId } from "./orders";
 
 const P = products[0];
@@ -42,9 +42,17 @@ test("order id and key check", () => {
 
 test("catalog comes from the POS: real prices, no invented ratings, POS id on order lines", () => {
   assert.ok(products.length > 100);
-  assert.ok(products.every((p) => p.rating === undefined && p.compareAt === undefined && p.colors.length === 1));
+  assert.ok(products.every((p) => p.rating === undefined && p.compareAt === undefined && p.colors.length > 0));
   assert.ok(products.every((p) => !/\bcopy\b/i.test(p.name)), "replicas must not be listed");
   assert.equal(new Set(products.map((p) => p.slug)).size, products.length, "slugs unique");
   const r = buildOrder({ form, lines: [{ slug: P.slug, color: P.colors[0].name, qty: 1 }] }, "VX-T", new Date());
   assert.ok("order" in r && r.order.lines[0].posId === P.posId);
+});
+
+test("an order line carries the POS row of the colour picked", () => {
+  const p = { ...P, posId: 10, colors: [{ name: "Black", hex: "#000", posId: 10 }, { name: "Blue", hex: "#00f", posId: 11 }] };
+  assert.equal(posIdFor(p, "Blue"), 11);
+  assert.equal(posIdFor(p, "Black"), 10);
+  assert.equal(posIdFor(p, "Pink"), 10, "unknown colour falls back to the listing's row");
+  assert.equal(posIdFor(P, P.colors[0].name), P.posId);
 });

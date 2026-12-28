@@ -7,7 +7,7 @@ const row = { id: 7, name: "Orbit earbuds", brand_name: "Sovo", model: "SBT-950"
 test("accepts POS rows and normalises blanks", () => {
   const r = parsePosRows({ products: [row, { id: "8", name: " Cable ", brand_name: null, model: undefined, category: "", sale_price: "450", stock_qty: -1 }] });
   assert.ok("rows" in r);
-  assert.deepEqual(r.rows[1], { id: 8, name: "Cable", brand_name: "", model: "", category: "", sale_price: 450, stock_qty: -1, sold_qty: 0 });
+  assert.deepEqual(r.rows[1], { id: 8, name: "Cable", brand_name: "", model: "", category: "", sale_price: 450, stock_qty: -1, sold_qty: 0, color: "" });
 });
 
 test("rejects bad payloads with a readable reason", () => {

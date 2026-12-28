@@ -25,7 +25,8 @@ export type Category = {
   art: ArtKind;
 };
 
-export type Color = { name: string; hex: string };
+/** posId: the POS row (and stock) for this colour, when the product comes in several. */
+export type Color = { name: string; hex: string; posId?: number };
 
 export type Product = {
   posId: number;
@@ -52,7 +53,7 @@ export type Product = {
 
 type RawProduct = (typeof data.products)[number];
 
-/** One colour per POS product: the shop sells each listing as it is in stock. */
+/** Products in one colour get this; several colours come from the POS (scripts/pos_to_catalog.py). */
 export const STANDARD: Color = { name: "Standard", hex: "#1c1c1f" };
 const NEW_COUNT = 12;
 const PREMIUM_MIN_PRICE = 3000;
@@ -81,7 +82,7 @@ function toProduct(p: RawProduct): Product {
     badge: bestSellers.has(p.posId) ? "Best Seller" : undefined,
     image: official[String(p.posId)] ?? p.image ?? undefined,
     gallery: officialPhotos[String(p.posId)] ?? [official[String(p.posId)] ?? p.image].filter((u): u is string => !!u),
-    colors: [STANDARD],
+    colors: "colors" in p && Array.isArray(p.colors) && p.colors.length > 1 ? (p.colors as Color[]) : [STANDARD],
     features: officialInfo[String(p.posId)]?.features ?? [],
     baseSpecs: p.specs as [string, string][],
     specs: mergeSpecs(p.specs as [string, string][], officialInfo[String(p.posId)]?.specs ?? []),
@@ -95,7 +96,11 @@ export const products: Product[] = data.products.map(toProduct);
 const bySlug = new Map(products.map((p) => [p.slug, p]));
 const catBySlug = new Map(categories.map((c) => [c.slug, c]));
 
-const byPosId = new Map(products.map((p) => [p.posId, p]));
+// Every colour's POS row leads to its listing, so an order or photo for any colour finds it.
+const byPosId = new Map(products.flatMap((p) => [p.posId, ...p.colors.flatMap((c) => c.posId ?? [])].map((id) => [id, p] as const)));
+
+/** The POS row to sell for the colour a customer picked (the listing's own row otherwise). */
+export const posIdFor = (p: Product, color: string) => p.colors.find((c) => c.name === color)?.posId ?? p.posId;
 
 export const getProduct = (slug: string) => bySlug.get(slug);
 export const getProductByPosId = (posId: number) => byPosId.get(posId);

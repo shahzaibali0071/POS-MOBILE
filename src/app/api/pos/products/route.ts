@@ -10,7 +10,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 /**
  * POS "Update website": PUT /api/pos/products with header "Authorization: Bearer <POS_API_KEY>"
- * and body {"products": [{id, name, brand_name, model, category, sale_price, stock_qty, sold_qty}]}.
+ * and body {"products": [{id, name, brand_name, model, category, sale_price, stock_qty, sold_qty, color}]}.
  * Saves the list privately, then starts a rebuild (DEPLOY_HOOK_URL) that regenerates the catalog.
  */
 export async function PUT(req: NextRequest) {

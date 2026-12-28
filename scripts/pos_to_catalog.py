@@ -48,13 +48,55 @@ def clean(s):
 def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
-FIELDS = ("id", "name", "brand_name", "model", "category", "sale_price", "stock_qty")
+FIELDS = ("id", "name", "brand_name", "model", "category", "sale_price", "stock_qty", "color")
+
+# Swatch for a colour name; unknown names get a neutral grey (the name is still shown).
+HEX = {"black": "#1c1c1f", "white": "#f5f5f4", "blue": "#2563eb", "light blue": "#7dd3fc", "dark blue": "#1e3a8a",
+       "navy": "#1e3a8a", "red": "#dc2626", "green": "#16a34a", "pink": "#f472b6", "purple": "#9333ea",
+       "yellow": "#facc15", "orange": "#f97316", "grey": "#9ca3af", "gray": "#9ca3af", "silver": "#d1d5db",
+       "gold": "#d4a017", "golden": "#d4a017", "brown": "#92400e", "beige": "#e7d8bf", "cream": "#f5ecd7",
+       "rose gold": "#e8b4a0", "transparent": "#e5e7eb", "clear": "#e5e7eb"}
+OTHER_HEX = "#a8a29e"
+
+def clean_colour(c):
+    """Single colour name as typed in the POS, tidied ("BLUE" -> "Blue"). A list like
+    "white, black" means one row holds mixed colours, so it is not a colour to pick."""
+    c = re.sub(r"\s+", " ", (c or "").strip())
+    return "" if not c or re.search(r"[,/&+]| and ", c) else c.title()
+
+def swatch(name):
+    n = name.lower()
+    return HEX.get(n) or next((h for k, h in HEX.items() if k in n), OTHER_HEX)
 
 def rows_from_db(db_path):
     db = sqlite3.connect(db_path); db.row_factory = sqlite3.Row
     sold = {r[0]: r[1] for r in db.execute("SELECT product_id, SUM(qty) FROM sale_items GROUP BY product_id")}
-    rows = [dict(r) for r in db.execute(f"SELECT {', '.join(FIELDS)} FROM products ORDER BY id")]
+    have = {r[1] for r in db.execute("PRAGMA table_info(products)")}     # old shop DBs have no colour
+    cols = ", ".join(f if f in have else f"NULL AS {f}" for f in FIELDS)
+    rows = [dict(r) for r in db.execute(f"SELECT {cols} FROM products ORDER BY id")]
     return rows, sold
+
+def merge_colours(out):
+    """One listing per product sold in several colours: the POS keeps a row (and stock) per
+    colour, the website shows one product with a colour picker. Rows only join when name,
+    brand, model, category and price all match and each has its own colour, so a dearer
+    colour or an unnamed duplicate stays its own listing."""
+    groups = {}
+    for p in out:
+        groups.setdefault((p["model"].lower(), p["name"].lower(), p["category"], p["price"]), []).append(p)
+    merged = []
+    for group in groups.values():
+        names = {g["color"].lower() for g in group if g["color"]}
+        if len(group) > 1 and len(names) == len(group):
+            first = group[0]
+            merged.append({**first, "image": next((g["image"] for g in group if g["image"]), None),
+                           "colors": [{"name": g["color"], "hex": swatch(g["color"]), "posId": g["posId"]}
+                                      for g in group]})
+        else:
+            merged.extend(group)
+    for p in merged:
+        p.pop("color")
+    return sorted(merged, key=lambda p: p["posId"])
 
 def rows_from_json(path):
     """Rows the POS pushed to the website (PUT /api/pos/products): same columns plus sold_qty."""
@@ -90,9 +132,12 @@ def main(source, photos_dir):
             "price": round(float(r["sale_price"])),
             "image": f"/products/{r['id']}.webp" if has_photo else None,
             "specs": specs,
+            "color": clean_colour(r.get("color")),
         })
+    out = merge_colours(out)
     # Only a best-seller rank (1 = most sold) for the top items goes public, never sales counts.
-    top = sorted((p for p in out if sold.get(p["posId"])), key=lambda p: -sold[p["posId"]])[:TOP_SELLERS]
+    sold_of = lambda p: sum(sold.get(c["posId"]) or 0 for c in p.get("colors", [p]))
+    top = sorted((p for p in out if sold_of(p)), key=lambda p: -sold_of(p))[:TOP_SELLERS]
     for rank, p in enumerate(top, 1):
         p["bestSellerRank"] = rank
     used = {p["category"] for p in out}

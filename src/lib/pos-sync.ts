@@ -11,6 +11,8 @@ export type PosRow = {
   sale_price: number;
   stock_qty: number;
   sold_qty: number;
+  /** Colour of this row; the website joins same-product rows into one listing with a picker. */
+  color: string;
 };
 
 export const MAX_ROWS = 10_000;
@@ -33,6 +35,7 @@ export function parsePosRows(body: unknown): { rows: PosRow[] } | { error: strin
     const brand = text(r.brand_name, 100);
     const model = text(r.model, 100);
     const category = text(r.category, 100);
+    const color = text(r.color, 40);
     const price = num(r.sale_price);
     const stock = num(r.stock_qty);
     const sold = num(r.sold_qty);
@@ -40,10 +43,11 @@ export function parsePosRows(body: unknown): { rows: PosRow[] } | { error: strin
     if (!Number.isInteger(id) || id <= 0) return { error: `${where}: id must be a positive whole number.` };
     if (seen.has(id)) return { error: `${where}: id ${id} appears twice.` };
     if (!name) return { error: `${where} (id ${id}): name is missing.` };
-    if (brand === null || model === null || category === null) return { error: `${where} (id ${id}): brand_name, model and category must be text.` };
+    if (brand === null || model === null || category === null || color === null)
+      return { error: `${where} (id ${id}): brand_name, model, category and color must be text.` };
     if (![price, stock, sold].every(Number.isFinite) || price < 0) return { error: `${where} (id ${id}): sale_price, stock_qty and sold_qty must be numbers.` };
     seen.add(id);
-    rows.push({ id, name, brand_name: brand, model, category, sale_price: price, stock_qty: stock, sold_qty: Math.max(0, sold) });
+    rows.push({ id, name, brand_name: brand, model, category, sale_price: price, stock_qty: stock, sold_qty: Math.max(0, sold), color });
   }
   return { rows };
 }
