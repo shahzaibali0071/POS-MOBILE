@@ -14,7 +14,7 @@ export type ImageMap = Record<string, string[]>;
  * calls updateTag(IMAGES_TAG). Pathnames look like products/<posId>/<timestamp>-<variant>.webp.
  */
 export async function getProductImages(): Promise<ImageMap> {
-  "use cache";
+  "use cache: remote";
   cacheTag(IMAGES_TAG);
 
   // No store configured (local dev, preview export): fall back to drawn placeholders.

@@ -19,7 +19,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/photos/[...path
   return new Response(blob.stream, {
     headers: {
       "Content-Type": blob.blob.contentType,
-      "Cache-Control": published ? "public, max-age=31536000, immutable" : "private, no-store",
+      "Cache-Control": published ? "public, max-age=31536000, s-maxage=31536000, immutable" : "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });

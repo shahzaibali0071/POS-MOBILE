@@ -13,7 +13,7 @@ export async function readManualDetails(): Promise<ManualDetailsMap> {
 
 /** Cached copy for pages; saves call updateTag(DETAILS_TAG). */
 export async function getManualDetails(): Promise<ManualDetailsMap> {
-  "use cache";
+  "use cache: remote";
   cacheTag(DETAILS_TAG);
   try {
     const map = await readManualDetails();

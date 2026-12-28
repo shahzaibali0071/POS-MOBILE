@@ -1,10 +1,13 @@
 import { get, list, put } from "@vercel/blob";
 import type { NextRequest } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { buildOrder, keyMatches, newOrderId, type Order } from "@/lib/orders";
 
-// Blob free tier counts every put() and list() against 2,000 operations a month, so
-// the POS poll reads one small marker file (a cheap read) and lists only when it moved.
+// Blob free tier allows 2,000 put()/list() and 10,000 get() calls a month. The POS polls every
+// few minutes, so it reads the "latest order" marker from the shared cache (no Blob call) and
+// lists only when the marker moved. Each new order expires the cached marker.
 const MARKER = "orders-latest.txt";
+const MARKER_TAG = "orders-latest";
 const PREFIX = "orders/";
 const SKEW_MS = 60_000; // tolerate clock drift between function instances
 const MAX_BODY = 20_000;
@@ -15,6 +18,14 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 async function readText(pathname: string): Promise<string | null> {
   const r = await get(pathname, { access: "private", useCache: false });
   return r?.statusCode === 200 ? await new Response(r.stream).text() : null;
+}
+
+/** Time of the newest stored order, cached across instances until the next order arrives. */
+async function latestOrderAt(): Promise<number> {
+  "use cache: remote";
+  cacheTag(MARKER_TAG);
+  cacheLife("max");
+  return Number(await readText(MARKER)) || 0;
 }
 
 /** Customer checkout: validate, re-price from the catalog, store privately. */
@@ -41,6 +52,7 @@ export async function POST(req: NextRequest) {
     });
     // Written after the order, so the marker never points past an order that isn't stored yet.
     await put(MARKER, String(Date.now()), { access: "private", contentType: "text/plain", addRandomSuffix: false, allowOverwrite: true });
+    revalidateTag(MARKER_TAG, { expire: 0 });
   } catch (err) {
     console.error("order store failed", order.id, err);
     return json({ error: "We could not place your order. Please try again or call us." }, 503);
@@ -62,7 +74,7 @@ export async function GET(req: NextRequest) {
 
   try {
     if (!force) {
-      const marker = Number(await readText(MARKER)) || 0;
+      const marker = await latestOrderAt();
       if (marker < since - SKEW_MS) return json({ orders: [], cursor: since, more: false });
     }
 
